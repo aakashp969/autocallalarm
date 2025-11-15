@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard - WakeUp Call System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body>
+  <header class="container">
+    <div class="brand">WakeUp Call System</div>
+    <nav>
+      <a href="/" class="btn secondary">New Schedule</a>
+      <button id="themeToggle" class="btn ghost">Toggle Theme</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h1>Scheduled Wake-up Alarms</h1>
+      <div class="list">
+        {% for s in schedules %}
+          <div class="list-item">
+            <div>
+              <div class="title">#{{ s.id }} - {{ s.date }} {{ s.time }}</div>
+              <div class="subtitle">{{ s.message or 'Default message' }}</div>
+              <div class="chips">
+                {% for c in s.contacts %}
+                  <span class="chip">{{ c.phone_number }}</span>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="actions">
+              <form method="POST" action="/schedule/{{ s.id }}/call_now">
+                <button class="btn">Call Now</button>
+              </form>
+              <details>
+                <summary class="btn ghost">Edit</summary>
+                <form method="POST" action="/schedule/{{ s.id }}/edit" class="edit-form">
+                  <div class="grid">
+                    <input type="date" name="date" value="{{ s.date }}" required />
+                    <input type="time" name="time" value="{{ s.time }}" required />
+                  </div>
+                  <input type="text" name="message" value="{{ s.message }}" placeholder="Message" />
+                  <div class="numbers-edit">
+                    {% for c in s.contacts %}
+                      <input type="tel" name="phone_numbers[]" value="{{ c.phone_number }}" />
+                    {% endfor %}
+                    <button type="button" class="btn add-input">Add Number</button>
+                  </div>
+                  <div>
+                    <button class="btn primary">Save</button>
+                  </div>
+                </form>
+              </details>
+              <form method="POST" action="/schedule/{{ s.id }}/delete" onsubmit="return confirm('Delete this schedule?');">
+                <button class="btn danger">Delete</button>
+              </form>
+            </div>
+          </div>
+        {% else %}
+          <p>No schedules yet.</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Recent Call Logs</h2>
+      <div class="table">
+        <div class="table-row head">
+          <div>Time</div>
+          <div>Number</div>
+          <div>Status</div>
+          <div>Schedule</div>
+        </div>
+        {% for log in logs %}
+          <div class="table-row">
+            <div>{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</div>
+            <div>{{ log.phone_number }}</div>
+            <div>{{ log.status }}</div>
+            <div>{{ log.schedule_id }}</div>
+          </div>
+        {% else %}
+          <p>No logs yet.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+
+  <script>
+    document.querySelectorAll('.add-input').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const wrap = e.target.closest('.numbers-edit');
+        const input = document.createElement('input');
+        input.type = 'tel';
+        input.name = 'phone_numbers[]';
+        wrap.insertBefore(input, e.target);
+      })
+    })
+  </script>
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</body>
+</html>
